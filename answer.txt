@@ -1,0 +1,239 @@
+Exercise 1: 
+1) Suggest five different reasons why PC-B cannot access the Internet.  
+- Wrong IP address on PC-B (not in the expected LAN range or conflicting).  
+- Wrong default gateway on PC-B (pointing to the wrong router).  
+- Wrong netmask on PC-B (so routing/subnet logic is incorrect).  
+- Disconnected cable / disabled switch port / dead NIC on PC-B (no link or no connectivity).  
+- DHCP failure (PC-B never got a valid IP config, or has an expired/wrong lease).
+
+2) For each reason: explain how you would test it; explain how you would fix it.  
+- Wrong IP  
+  - Test: Check PC-B’s IP/netmask. Verify whether PC-B can ping PC-A (192.168.10.15) and can reach the gateway (192.168.10.1).  
+  - Fix: Set PC-B to a correct unique IP in 192.168.10.0/24 with netmask 255.255.255.0 (or fix DHCP so it assigns correct values).  
+- Wrong gateway  
+  - Test: On PC-B, check the default gateway. Ping the gateway IP from PC-B; if local LAN works but gateway doesn’t, gateway is wrong.  
+  - Fix: Change PC-B default gateway to 192.168.10.1 (or correct DHCP option for default gateway).  
+- Wrong netmask  
+  - Test: Check PC-B netmask. If netmask is wrong, PC-B may ARP incorrectly and fail to route; test ping to the gateway and an Internet-facing host via the gateway.  
+  - Fix: Set netmask to 255.255.255.0.  
+- Disconnected cable  
+  - Test: Check link/activity LEDs on PC-B NIC and the switch port. If link is down, no connectivity; also confirm PC-B receives/has an IP.  
+  - Fix: Reseat/replace cable, enable the switch port, and ensure the NIC is enabled.  
+- DHCP failure  
+  - Test: Check PC-B network settings. If DHCP is down/misconfigured, PC-B may have no IP, a wrong subnet, or an APIPA address (169.254.x.x). Check DHCP server/router status/logs.  
+  - Fix: Restore DHCP service and scope for 192.168.10.0/24; renew/release the lease on PC-B.
+
+3) Which problems could be caused by: wrong IP / wrong gateway / wrong netmask / disconnected cable / DHCP failure.  
+- Wrong IP: wrong-IP value (also can appear as “bad subnet” from the symptoms).  
+- Wrong gateway: wrong default gateway.  
+- Wrong netmask: wrong netmask.  
+- Disconnected cable: disconnected cable / link failure.  
+- DHCP failure: DHCP failure (no valid IP configuration).
+
+Exercise 2   
+1) Choose IP range.  
+- Use: 192.168.50.0/24
+
+2) Choose netmask.  
+- 255.255.255.0
+
+3) Choose gateway.  
+- 192.168.50.1
+
+4) Choose DHCP range.  
+- 192.168.50.100 - 192.168.50.200
+
+5) static IPs for servers (choose two).  
+- Server1: 192.168.50.10  
+- Server2: 192.168.50.11
+
+6) static IPs for printers (choose five).  
+- Printer1: 192.168.50.30  
+- Printer2: 192.168.50.31  
+- Printer3: 192.168.50.32  
+- Printer4: 192.168.50.33  
+- Printer5: 192.168.50.34
+
+7) Draw a diagram (text topology).  
+- Internet → Router (192.168.50.1 LAN) → Switch → PCs, Printers, Servers
+
+Exercise 3   
+1) Which devices can communicate?  
+- PC1 (192.168.1.10/24, GW 192.168.1.1) can communicate with the Printer (192.168.1.30/24, GW 192.168.1.1) on the same /24.  
+- PC2 (192.168.2.20/24, GW 192.168.1.1) cannot communicate with 192.168.1.0/24 devices in a standard “single-LAN, one subnet” setup because it is in a different subnet (192.168.2.0/24) and routing between subnets isn’t shown/configured.  
+- The Server is supposed to be in 192.168.1.0/24, but its shown IP duplicates the Printer (both 192.168.1.30), so the “communicate” answer depends on the correction; after fixing the duplicate, Server should be able to communicate with PC1/Printer.
+
+2) Which configuration is impossible?  
+- Server IP is impossible as given because the Server has the same IP as the Printer (both 192.168.1.30 on the same subnet).
+
+3) Which configuration is wrong?  
+- Server IP is wrong (duplicate with Printer).  
+- PC2 is wrong in a typical single-subnet LAN because PC2 is in 192.168.2.0/24 but uses a gateway of 192.168.1.1; without extra routing, it cannot reach 192.168.1.x.
+
+4) Correct everything.  
+- Keep PC1: 192.168.1.10/24, GW 192.168.1.1  
+- Keep Printer: 192.168.1.30/24, GW 192.168.1.1  
+- Fix Server: change Server IP to a unique address in 192.168.1.0/24 (example: 192.168.1.40/24, GW 192.168.1.1)  
+- Fix PC2: either move PC2 into 192.168.1.0/24 (example: 192.168.1.20/24, GW 192.168.1.1) OR (if PC2 must remain 192.168.2.0/24) then the router must be configured for routing to 192.168.2.0/24 (not provided in the exercise).
+
+Exercise 4 
+1) Does Google see three IP addresses or one?  
+- One public IP address (the router’s public IP: 80.20.30.40).
+
+2) Explain how the router knows which reply belongs to which device.  
+- NAT creates a translation table mapping each internal device’s (private IP, source port) to a public (router IP, mapped port). When replies come back to the mapped public port, the router uses that table to forward the traffic to the correct internal host.
+
+3) What would happen if NAT did not exist?  
+- Each inside device would need a globally routable public IP; with only private IPs, Google/Internet hosts would not be able to route replies back to them.
+
+4) Bonus: Explain why private IPs are reused in millions of homes without conflict.  
+- Private IP ranges are not routed on the public Internet, so many homes can use the same private addresses safely; NAT translates private addresses to unique public addresses for outbound Internet traffic.
+
+Exercise 5
+1) Why?  
+- When the DHCP server stops, clients that already have working IP settings may still work temporarily until their DHCP lease expires/they try to renew. Clients that need DHCP or whose lease expires will fail to obtain IP configuration (and may end up with no connectivity or an APIPA 169.254.x.x-style address).
+
+2) Which computers will fail first?  
+- Computers whose DHCP leases expire soonest (short remaining lease time) and devices that reboot/sleep-wake and immediately try to renew/rebind.
+
+3) How could an administrator temporarily fix the issue?  
+- Restore DHCP service (restart DHCP server, fix DHCP scope/config).  
+- Temporary workaround: manually configure IP settings (IP, netmask, default gateway, DNS) on affected computers (or start a temporary DHCP server).
+
+4) Bonus: Without using DHCP, configure every computer manually.  
+- For each computer set: a unique IP address in the correct subnet, correct netmask, correct default gateway (router LAN IP), and correct DNS server(s). Then test: ping gateway and reach an external IP; test DNS by resolving a domain name.
+
+Exercise 6 - The SSH Server  
+1) What port is used?  
+- TCP 22.
+
+2) How can SSH run on another port?  
+- Configure sshd to listen on a different port (e.g., in /etc/ssh/sshd_config set “Port 2222”) and restart/reload SSH; also update firewall rules to allow the new port.
+
+3) Would FTP use the same port?  
+- No. FTP typically uses TCP 21 for control (and additional ports for data depending on active/passive mode), not TCP 22.
+
+4) What changes if SSH is moved to port 2222?  
+- Clients must connect specifying the port, e.g.: ssh username@192.168.5.100 -p 2222  
+- Firewalls must allow inbound TCP 2222 to the server.
+
+Exercise 7 
+1) Explain how to connect.  
+- Use the FTP client and connect to the FTP server IP (192.168.20.50), then authenticate with the given username/password. Example: ftp 192.168.20.50 or ftp://192.168.20.50
+
+2) Determine which port FTP normally uses.  
+- TCP port 21 (control channel).
+
+3) Explain whether FTP encrypts passwords.  
+- Standard FTP does not encrypt passwords; credentials are sent in cleartext over the control connection unless using FTPS (FTP over TLS) or an encrypted FTP mode.
+
+4) Explain why SSH is preferred.  
+- SSH encrypts the connection and protects credentials and session data; it is safer for remote access.
+
+5) Bonus: Suggest a safer replacement.  
+- Use SFTP (SSH File Transfer Protocol) or FTPS (FTP over TLS).
+
+Exercise 8 
+1) Match each port with its service.  
+- 22 → SSH  
+- 80 → HTTP  
+- 443 → HTTPS  
+- 21 → FTP  
+- 3306 → MySQL
+
+2) Which port would a browser use?  
+- 80 for HTTP, 443 for HTTPS.
+
+3) Which port would MySQL use?  
+- 3306.
+
+4) Which one should not be exposed to the Internet?  
+- FTP (21) is typically not exposed directly unless properly secured and restricted; modern best practice is to avoid exposing insecure services. (SSH/MySQL/FTP exposure should be tightly controlled and restricted, but FTP on 21 is the typical “don’t expose” target here.)
+
+Exercise 9 - Build a Network From Scratch  
+1) Draw topology (text).  
+- Router (Internet + LAN) → Switch → PCs (4), Server, Printer
+
+2) Assign IPs (example).  
+- Router LAN: 192.168.50.1/24  
+- Server (static): 192.168.50.10/24, gateway 192.168.50.1  
+- Printer (static): 192.168.50.30/24, gateway 192.168.50.1  
+- PCs (DHCP): addresses from 192.168.50.100-192.168.50.200
+
+3) Configure DHCP range.  
+- DHCP pool: 192.168.50.100-192.168.50.200  
+- DHCP options: gateway 192.168.50.1, netmask 255.255.255.0, DNS (example) 8.8.8.8 or router DNS forwarder
+
+4) Choose gateway.  
+- Default gateway for PCs: 192.168.50.1
+
+5) Explain packet flow from PC to Internet.  
+- PC sends packets for Internet destinations to its default gateway (router) because the destination is not in the local 192.168.50.0/24 subnet.  
+- The router forwards traffic to the Internet (usually using NAT), and return packets are sent back and translated to the correct internal PC.
+
+Exercise 10 - Packet Journey (Excellent Reasoning Exercise)  
+When PC types ftp://192.168.1.100 and downloads a file (step-by-step).  
+
+1) DHCP (if needed)  
+- If the PC does not already have an IP configuration: it broadcasts DHCPDISCOVER, receives DHCPOFFER, broadcasts DHCPREQUEST, receives DHCPACK, and gets IP address, netmask, default gateway, and possibly DNS.
+
+2) DNS (if a domain name were used instead of an IP)  
+- Not needed here because the URL uses an IP address (192.168.1.100).  
+- If it were a domain, the PC would query DNS to resolve the domain name to 192.168.1.100 (or another IP).
+
+3) ARP (optional if they've seen it)  
+- To send to 192.168.1.100 on the local LAN, the PC needs the MAC address for that IP.  
+- If MAC is unknown, PC broadcasts an ARP request for “who has 192.168.1.100?”, then receives an ARP reply and learns the server’s MAC.
+
+4) Switch forwarding  
+- PC sends the frames to the switch.  
+- The switch uses its MAC address table to forward frames out the correct port where the destination MAC resides (or floods if unknown yet).
+
+5) Router involvement  
+- Not involved in this specific case if ftp://192.168.1.100 is on the same LAN/subnet. Router is only used if the destination IP is outside the local subnet.
+
+6) TCP connection  
+- The PC opens a TCP connection to the FTP server’s control port (TCP 21).  
+- TCP performs the handshake (SYN, SYN-ACK, ACK).
+
+7) FTP port  
+- Control channel: TCP 21.  
+- Data channel: uses another port depending on FTP mode (active vs passive). Many FTP clients use passive mode, then they connect to the port negotiated during the FTP session.
+
+8) Data transfer  
+- After login and negotiation, FTP transfers directory listings and file contents over the negotiated TCP data connection; the PC receives file data and writes it to storage.
+
+Exercise 11 
+1) Why did Windows choose this IP?  
+- Because DHCP failed (PC could not reach DHCP to get a valid IP). Windows autoconfigured an APIPA address in the 169.254.0.0/16 range; shown: 169.254.25.10.
+
+2) Which service failed?  
+- DHCP (IP address acquisition). As a result, general connectivity and ping to other networks likely fails even though SSH/FTP servers may be up.
+
+3) How would you solve the problem?  
+- Restore DHCP / fix network connectivity so the PC can obtain a valid address (correct switch/VLAN/port, fix DHCP server/relay).  
+- Alternatively, manually set the correct IP/subnet/gateway/DNS on the locked-out PC.
+
+4) Would changing only the gateway fix it?  
+- No. With an APIPA address, the PC is in the wrong subnet and typically cannot reach the LAN resources properly. The root fix is to obtain a correct IP/netmask (and thus correct gateway), not only the gateway value.
+
+Exercise 12 
+1) Which problem is caused by DHCP?  
+- “New laptops never receive IP addresses.”
+
+2) Which problem is caused by NAT?  
+- “FTP from outside the company does not work.”
+
+3) Which problem is caused by gateway?  
+- “PC2 cannot ping anyone.” (gateway-related; if PC2 has a wrong default gateway, it can’t reach outside its local network properly.)
+
+4) Which problem is caused by IP configuration?  
+- “SSH to server works only from PC1.” (likely PC2’s IP/subnet/gateway is misconfigured so it cannot reach the server, while PC1 can.)
+
+5) Which problem is caused by ports?  
+- “Printer works only sometimes.” (can be port/firewall/service related; if the printer uses specific ports and firewall rules or exposure policies block/allow inconsistently, it would fail intermittently.)
+
+6) What would they troubleshoot first, second, third, and why?  
+- First: Check DHCP for the “new laptops never receive IP addresses” issue (fastest clear root cause for that symptom).  
+- Second: For PC2 cannot ping anyone, verify PC2 IP settings (IP/netmask/gateway) because it’s a connectivity fundamentals problem.  
+- Third: For FTP failing from outside, verify NAT/port forwarding and firewall rules on the router for FTP (port-related/NAT-related external access).
